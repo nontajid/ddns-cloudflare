@@ -17,6 +17,13 @@ class CloudFlareApi {
         }
     }
 
+    // The Cloudflare API never needs a redirect. Refusing them keeps the
+    // X-Auth-Key header from being forwarded to another host, which
+    // node-fetch's own redirect fix (CVE-2022-0235) does not cover.
+    request(url, args) {
+        return fetch(url, Object.assign({ redirect: 'error' }, args));
+    }
+
     init() {
         return new Promise((resolve,reject)=>{
             this.getZoneId()
@@ -42,7 +49,7 @@ class CloudFlareApi {
             headers: this.header,
         };
 
-        return fetch(url,args);
+        return this.request(url,args);
     }
 
     getRecordId(domain,recordType) {
@@ -52,7 +59,7 @@ class CloudFlareApi {
             headers: this.header,
         };
         return new Promise((resolve,reject)=>{
-             fetch(url,args)
+             this.request(url,args)
              .then( json => { return json.json() })
              .then( records => {
                 if (records.result && records.success) {
@@ -93,7 +100,7 @@ class CloudFlareApi {
         };
 
         return new Promise((resolve,reject)=>{
-            fetch(url,args)
+            this.request(url,args)
             .then( json => { return json.json(); } )
             .then( data => {
                 if(data.success) {
